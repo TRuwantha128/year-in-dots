@@ -1,9 +1,10 @@
-import {createFilm,clean,num,fmt,MN,THEMES,SAMPLE,D,SIZE,fontsReady,okLink} from './film.js?v=8';
-import {save,poster,video,readExport} from './save.js?v=8';
-import {PROVIDERS} from './config.js?v=8';
-import * as api from './api.js?v=8';
+import {createFilm,clean,num,fmt,MN,THEMES,SAMPLE,D,SIZE,fontsReady,okLink} from './film.js?v=9';
+import {save,poster,video,readExport} from './save.js?v=9';
+import {PROVIDERS} from './config.js?v=9';
+import * as api from './api.js?v=9';
 const $=i=>document.getElementById(i),KEY='year-in-dots',still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const loadImg=(u,cors)=>new Promise((r,j)=>{const m=new Image();if(cors)m.crossOrigin='anonymous';m.onload=()=>r(m);m.onerror=j;m.src=u});
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 /* player */
 function player(box,film,{loop=false}={}){
@@ -11,7 +12,7 @@ function player(box,film,{loop=false}={}){
   const cv=box.querySelector('canvas'),b=box.querySelector('button'),r=box.querySelector('input'),x=cv.getContext('2d');[cv.width,cv.height]=SIZE;r.max=D;
   const p={film,t:still?D:0,playing:!still,busy:false,paint(){p.film.draw(x,p.t);r.value=p.t;b.textContent=p.playing?'Pause':p.t>=D?'Replay':'Play'},show(t){if(p.busy)return;p.t=t;p.playing=false;p.paint()}};
   b.onclick=cv.onclick=()=>{if(!p.playing&&p.t>=D)p.t=0;p.playing=!p.playing;p.paint()};r.oninput=()=>p.show(+r.value);
-  let last=0,hold=0;const tick=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;if(p.playing&&!p.busy&&cv.offsetParent){if(p.t<D)p.t=Math.min(D,p.t+dt);else if(loop&&(hold+=dt)>1){p.t=0;hold=0}else if(!loop)p.playing=false;p.paint()}requestAnimationFrame(tick)};requestAnimationFrame(tick);p.paint();return p}
+  let last=0,hold=0;const tick=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;if(p.playing&&!p.busy&&cv.offsetParent){if(p.t<D)p.t=Math.min(D,p.t+dt);else if(loop&&(hold+=dt)>1.5){p.t=0;hold=0}else if(!loop)p.playing=false;p.paint()}requestAnimationFrame(tick)};requestAnimationFrame(tick);p.paint();return p}
 
 /* poster cards: they play while pointed at */
 function card(f,title,note,href){const a=document.createElement('a'),c=document.createElement('canvas'),sm=document.createElement('small');a.className='card';a.href=href;c.width=540;c.height=675;const g=c.getContext('2d');g.scale(.5,.5);f.draw(g,D);sm.textContent=note;a.append(c,title,sm);
@@ -23,58 +24,64 @@ let s=clean(SAMPLE),photo='',img=null,touched=false,row=null,hasStats=false;
 try{let o=JSON.parse(localStorage.getItem(KEY));if(!o){const v1=JSON.parse(localStorage.getItem('li-year-film'));if(v1)o={s:v1,photo:v1.photo,touched:v1.touched}}if(o){s=clean(o.s);touched=!!o.touched;hasStats=!!o.stats||touched&&s.m.some((v,i)=>num(v)!=SAMPLE.m[i]);if(/^data:image\/jpeg/.test(o.photo))photo=o.photo}}catch{}
 const film=createFilm(s),P={},keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({s,photo,touched,stats:hasStats}))}catch{}};
 $('mon').innerHTML=MN.map((m,i)=>`<label>${m.slice(0,3)}<input id="m${i}" inputmode="numeric"></label>`).join('');
-$('tops').innerHTML=[0,1,2].map(i=>`<div class="t"><label>Topic ${i+1}<input id="tn${i}" maxlength="50"></label><label>Share %<input id="tp${i}" inputmode="decimal"></label></div>`).join('');
-$('sws').innerHTML=Object.entries(THEMES).map(([k,v])=>`<button class="sw" data-k="${k}"><i style="background:linear-gradient(135deg,${v.dark.join()})"></i>${k}</button>`).join('');
-const TXT=['name','role','year','newf','fol','eng','com','link'],CROP=['zoom','px','py'],shown=v=>typeof v=='number'?fmt(v):v;
-function fill(){TXT.forEach(k=>$(k).value=shown(s[k]));s.m.forEach((v,i)=>$('m'+i).value=shown(v));s.tops.forEach((q,i)=>{$('tn'+i).value=q[0];$('tp'+i).value=q[1]});CROP.forEach(k=>$(k).value=s[k])}
-function sync(){film.set(s,img);tint(document.body,s.theme);$('tot').textContent=fmt(film.info.total);$('cap').textContent=film.caption();$('samp').hidden=touched;$('crop').hidden=$('nop').hidden=!img;document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==s.theme));P.make?.paint();P.stats?.paint();keep()}
+$('posts').innerHTML=[0,1,2].map(i=>`<div class="pr"><label>Post ${i+1}<input id="pt${i}" maxlength="90"></label><label>Impressions<input id="pi${i}" inputmode="numeric"></label><label>Engagements<input id="pe${i}" inputmode="numeric"></label></div>`).join('');
+$('sws').innerHTML=$('st-sws').innerHTML=Object.entries(THEMES).map(([k,v])=>`<button class="sw" data-k="${k}"><i style="background:${v.acc};box-shadow:inset 0 0 0 6px ${v.paper},0 0 0 2px ${v.ink}"></i>${k}</button>`).join('');
+const TXT=['name','role','year','newf','fol','eng','com','link','yoy','fyoy','reach','out','react','saves','reps'],CROP=['zoom','px','py'],shown=v=>typeof v=='number'?fmt(v):v;
+function fill(){TXT.forEach(k=>$(k).value=k=='yoy'||k=='fyoy'||k=='out'?s[k]:shown(s[k]));s.m.forEach((v,i)=>$('m'+i).value=shown(v));s.posts.forEach((p,i)=>{$('pt'+i).value=p[0];$('pi'+i).value=shown(p[1]);$('pe'+i).value=shown(p[2])});CROP.forEach(k=>$(k).value=s[k])}
+function sync(){film.set(s,img);document.documentElement.style.setProperty('--acc',THEMES[s.theme].acc);$('tot').textContent=fmt(film.info.total);$('cap').textContent=$('st-cap').textContent=film.caption();$('samp').hidden=touched;$('crop').hidden=$('nop').hidden=!img;
+  document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==s.theme));P.make?.paint();if(P.stats){P.stats.paint();if(!$('v-stats').hidden)report($('b-stats'),film,true,false)}keep()}
 $('ed').addEventListener('input',e=>{const id=e.target.id,v=e.target.value;let q;if(e.target.type=='file')return;
-  if(CROP.includes(id))s[id]=+v;else if(TXT.includes(id))s[id]=v;else if(q=/^m(\d+)$/.exec(id))s.m[q[1]]=v;else if(q=/^t([np])(\d)$/.exec(id))s.tops[q[2]][q[1]=='n'?0:1]=v;else return;
-  touched=true;if(id[0]=='m')hasStats=true;sync();if(!P.make.playing)P.make.show(id[0]=='m'?9.2:CROP.includes(id)?1.2:D)});
-$('st-sws').innerHTML=$('sws').innerHTML;
+  if(CROP.includes(id))s[id]=+v;else if(TXT.includes(id))s[id]=v;else if(q=/^m(\d+)$/.exec(id))s.m[q[1]]=v;else if(q=/^p([tie])(\d)$/.exec(id))s.posts[q[2]][{t:0,i:1,e:2}[q[1]]]=v;else return;
+  touched=true;if(/^(m\d|p)/.test(id))hasStats=true;sync();if(!P.make.playing)P.make.show(id[0]=='m'?9.2:CROP.includes(id)?2:D)});
 $('sws').onclick=$('st-sws').onclick=e=>{const b=e.target.closest('.sw');if(b){s.theme=b.dataset.k;sync()}};
 async function setPhoto(m){const k=Math.min(1,800/Math.min(m.width,m.height)),c=document.createElement('canvas');c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.88);img=await loadImg(photo);s.zoom=1;s.px=.5;s.py=.3;fill();sync()}
-$('photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const u=URL.createObjectURL(f);await setPhoto(await loadImg(u));URL.revokeObjectURL(u);P.make.show(1.2)}catch{$('msg').textContent='That photo could not be opened. Try a JPG or PNG.'}e.target.value=''};
+$('photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const u=URL.createObjectURL(f);await setPhoto(await loadImg(u));URL.revokeObjectURL(u);P.make.show(2)}catch{$('msg').textContent='That photo could not be opened. Try a JPG or PNG.'}e.target.value=''};
 $('nop').onclick=()=>{photo='';img=null;sync()};
+const isSamplePosts=()=>s.posts.some((p,i)=>p[0]&&p[0]==SAMPLE.posts[i][0]);
 async function importFile(f,say){say('Reading the file…');
-  try{const r=await readExport(f,num(s.year));Object.assign(s,{m:r.m,eng:r.eng||'',com:'',newf:r.fdays?r.newf:'',fol:r.fol||'',aud:r.aud});if(s.role==SAMPLE.role)s.role='';if(s.tops.every((q,i)=>q[0]==SAMPLE.tops[i][0]))s.tops=[['',''],['',''],['','']];touched=true;hasStats=true;fill();sync();
-    say(`Filled from ${r.days} days of ${s.year}. Compare the total with LinkedIn.`);return true}catch(x){say(x.message)}}
+  try{const r=await readExport(f,num(s.year));Object.assign(s,{m:r.m,eng:r.eng||'',newf:r.fdays?r.newf:'',fol:r.fol||'',aud:r.aud,reach:r.reach||''});
+    if(r.posts.length||isSamplePosts())s.posts=[0,1,2].map(i=>r.posts[i]||['','','']);
+    if(s.role==SAMPLE.role)s.role='';if(num(s.com)==SAMPLE.com)Object.assign(s,{com:'',react:'',saves:'',reps:'',out:'',yoy:'',fyoy:''});touched=true;hasStats=true;fill();sync();
+    say(`Filled from ${r.days} days of ${s.year}. Check the total against LinkedIn, and add the post titles yourself.`);return true}catch(x){say(x.message)}}
 $('xls').onchange=async e=>{const f=e.target.files[0];if(f)await importFile(f,m=>$('xmsg').textContent=m);e.target.value=''};
 document.querySelectorAll('[data-drop]').forEach(b=>{const m=b.querySelector('[data-dmsg]')||b.parentNode.querySelector('[data-dmsg]'),go=async f=>{if(f&&await importFile(f,t=>m.textContent=t)){$('st-msg').textContent=m.textContent;if(location.hash=='#stats')stats();else location.hash='stats'}};
   b.querySelector('input').onchange=e=>{go(e.target.files[0]);e.target.value=''};b.ondragover=e=>{e.preventDefault();b.classList.add('over')};b.ondragleave=()=>b.classList.remove('over');b.ondrop=e=>{e.preventDefault();b.classList.remove('over');go(e.dataTransfer.files[0])}});
 const copyText=async(b,t)=>{const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent='Copy was blocked'}setTimeout(()=>b.textContent=o,2000)};
-$('copy').onclick=()=>copyText($('copy'),film.caption());
+$('copy').onclick=()=>copyText($('copy'),film.caption());$('st-copy').onclick=()=>copyText($('st-copy'),film.caption());
 
-/* statistics */
-const N$='http://www.w3.org/2000/svg';
-let gid=0;
-function area(svg,m,bi){const id=svg.dataset.g||(svg.dataset.g='ar'+gid++);const w=svg.clientWidth||300,h=svg.clientHeight||80,lab=h>120,b=lab?h-24:h-4,mx=Math.max(...m,1),X=i=>8+i*(w-16)/11,Y=v=>b-(b-(lab?26:8))*v/mx;
-  let d=`M${X(0)} ${Y(m[0])}`;for(let i=1;i<12;i++){const c=(X(i-1)+X(i))/2;d+=`C${c} ${Y(m[i-1])} ${c} ${Y(m[i])} ${X(i)} ${Y(m[i])}`}
-  svg.innerHTML=`<defs><linearGradient id="${id}"><stop stop-color="var(--w1)"/><stop offset=".5" stop-color="var(--w2)"/><stop offset="1" stop-color="var(--w3)"/></linearGradient><linearGradient id="${id}f" x2="0" y2="1"><stop stop-color="var(--w2)" stop-opacity=".55"/><stop offset="1" stop-color="var(--w2)" stop-opacity="0"/></linearGradient></defs><path d="${d}L${X(11)} ${b}L${X(0)} ${b}Z" fill="url(#${id}f)"/><path d="${d}" fill="none" stroke="url(#${id})" stroke-width="${lab?5:4}" stroke-linecap="round"/><circle cx="${X(bi)}" cy="${Y(m[bi])}" r="7" fill="#fff" stroke="var(--w3)" stroke-width="3"/>`+(lab?`<text x="${cl(X(bi),36,w-36)}" y="${Y(m[bi])-13}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${fmt(m[bi])}</text>`+m.map((v,i)=>`<text x="${X(i)}" y="${h-3}" text-anchor="middle" font-size="13" fill="var(--mute)">${MN[i].slice(0,w<460?1:3)}</text><rect x="${X(i)-(w/24)}" y="0" width="${w/12}" height="${b}" fill="transparent"><title>${MN[i]}: ${fmt(v)} impressions</title></rect>`).join(''):'')}
-const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),watchers=new Map(),size=new ResizeObserver(es=>es.forEach(e=>watchers.get(e.target)?.()));
-// the page takes the colours of the chosen style
-function tint(el,k){const h=THEMES[k];h.dark.forEach((c,i)=>el.style.setProperty('--d'+(i+1),c));h.vivid.forEach((c,i)=>el.style.setProperty('--v'+(i+1),c));[0,2,3].forEach((g,i)=>el.style.setProperty('--w'+(i+1),h.glow[g]));h.light.forEach((c,i)=>el.style.setProperty('--l'+(i+1),c))}
-function tiles(box,f,full){const i=f.info,st=f.state,m=st.m.map(num);box.replaceChildren();
-  const T=(label,val,note,wide)=>{const t=document.createElement('div'),a=document.createElement('span'),b=document.createElement('b'),n=document.createElement('small');t.className='tile'+(wide?' wide':'');a.textContent=label;n.textContent=note||'';t.append(a,b,n);box.append(t);
-    if(typeof val=='number'&&!still){const t0=performance.now();b.textContent='0';(function go(){const p=1-(1-Math.min(1,(performance.now()-t0)/1100))**4;b.textContent=(val<0?'':label.startsWith('New')?'+':'')+fmt(val*p);if(p<1&&b.isConnected)requestAnimationFrame(go)})()}else b.textContent=typeof val=='number'?(label.startsWith('New')?'+':'')+fmt(val):val;return t};
-  const bar=(t,p)=>{const b=document.createElement('div'),x=document.createElement('i');b.className='bar';x.style.width=cl(p,0,100)+'%';b.append(x);t.append(b)};
-  const t=T('Impressions in '+st.year,i.total,i.total?i.pace[0].toUpperCase()+i.pace.slice(1):'',full),g=document.createElementNS(N$,'svg');g.setAttribute('class','chart');g.setAttribute('role','img');g.setAttribute('aria-label','Impressions by month');t.append(g);t.classList.add('lead');watchers.set(g,()=>area(g,m,i.bi));size.observe(g);
-  if(i.newf)bar(T('New followers',i.newf,i.fol>i.newf?`${fmt(i.fol)} in total`:''),i.fol>i.newf?100*i.newf/i.fol:100);
-  if(i.total)bar(T('Best month',MN[i.bi],`${fmt(i.best)} impressions, ${Math.round(100*i.best/i.total)}% of the year`),100*i.best/i.total);
-  if(full){if(i.eng)T('Engagement rate',(100*i.eng/Math.max(1,i.total)).toFixed(1)+'%',`${fmt(i.eng)} engagements`+(i.com?`, ${fmt(i.com)} comments`:''));T('Monthly average',Math.round(i.total/12),'impressions');
-    if(st.aud.length){const w=T('Who saw your posts','Top audience','',true),l=document.createElement('div');w.querySelector('b').remove();l.className='aud';for(const[c,v,p]of st.aud){const r=document.createElement('div'),x=document.createElement('span'),y=document.createElement('span');x.textContent=`${v} (${c.toLowerCase()})`;y.textContent=p<1?'under 1%':Math.round(p)+'%';r.append(x,y);bar(r,p);l.append(r)}w.append(l)}}}
-function stats(){const u=api.user,a=u?api.account():{},nm=s.name==SAMPLE.name?(a.name||'Your statistics'):s.name;$('st-name').textContent=nm;
-  $('st-sub').textContent=[s.role==SAMPLE.role?'':s.role,u?`Signed in with ${PNAME(a.provider)}`:''].filter(Boolean).join(', ')||(hasStats?`Your ${s.year} on LinkedIn`:'Add your file to see the full year.');
-  const src=photo||a.picture||'',pic=$('st-pic');pic.hidden=!src;$('st-ph').hidden=!!src;if(src){pic.referrerPolicy='no-referrer';pic.src=src}else $('st-ph').textContent=nm=='Your statistics'?'':[...nm][0];
-  $('st-empty').hidden=hasStats;$('st-full').hidden=$('st-act').hidden=$('st-sws').hidden=!hasStats;$('nav-s').hidden=!hasStats&&!u;
-  if(hasStats){tiles($('b-stats'),film,true);if(P.stats){P.stats.t=still?D:0;P.stats.playing=!still}else P.stats=player($('f-stats'),film)}}
+/* the report: what the year's numbers actually say */
+const pct=(v,d=0)=>(v<1&&v>0?'under 1':v.toFixed(d))+'%';
+function report(box,f,full,count=true){const i=f.info,st=f.state,y=+st.year,m=i.m,mx=Math.max(...m,1),H=[];
+  const grow=(v,w)=>v?`<b class="up">${v>0?'Up':'Down'} ${fmt(Math.abs(v))}% on ${w}.</b> `:'';
+  H.push(`<section><p class="lab">Impressions in ${esc(y)}</p><p class="big" data-n="${i.total}">${fmt(i.total)}</p><p class="sub">${grow(i.yoy,y-1)}About ${esc(i.pace)}, all year.</p>
+  <div class="months" role="img" aria-label="Impressions by month, best month ${MN[i.bi]}">${m.map((v,k)=>`<div class="mo${k==i.bi?' best':''}" title="${MN[k]}: ${fmt(v)} impressions"><span>${k==i.bi?fmt(v):''}</span><i style="height:${(100*v/mx).toFixed(1)}%"></i><em>${MN[k].slice(0,3)}</em></div>`).join('')}</div></section>`);
+  const figs=[[i.newf&&'+'+fmt(i.newf),'New followers',i.fol>i.newf?`${fmt(i.fol)} follow you now`+(i.fyoy?`, ${i.fyoy>0?'up':'down'} ${fmt(Math.abs(i.fyoy))}%`:''):''],
+    [i.reach&&fmt(i.reach),'Members reached','saw at least one post'],[i.eng&&fmt(i.eng),'Engagements',i.rate?`${i.rate.toFixed(1)}% of impressions`:''],
+    [i.total&&MN[i.bi],'Best month',`${fmt(i.best)} impressions, ${i.shareWords} of the year`],[i.total&&fmt(Math.round(i.total/12)),'Monthly average','impressions']].filter(q=>q[0]).slice(0,4);
+  H.push(`<dl class="figs">${figs.map(q=>`<div><dt>${q[1]}</dt><dd${/\d/.test(q[0])?'':' class="w"'}>${esc(q[0])}</dd><small>${esc(q[2])}</small></div>`).join('')}</dl>`);
+  if(i.posts.length){const top=i.posts[0][1],sum=i.posts.reduce((a,p)=>a+p[1],0),rates=i.posts.map(p=>p[2]/p[1]),br=rates.indexOf(Math.max(...rates));
+    H.push(`<section class="posts"><h2>The posts that carried the year</h2><ol>${i.posts.map((p,k)=>`<li><b>${k+1}</b><span class="t">${esc(p[0])}</span><span class="v">${fmt(p[1])}</span><div class="bar"><i style="width:${(100*p[1]/top).toFixed(1)}%"></i></div><small>${p[2]?`${fmt(p[2])} engagements, ${pct(100*p[2]/p[1],1)} of the people who saw it`:'Impressions'}</small></li>`).join('')}</ol>
+    ${i.total?`<p class="note">These ${i.posts.length==1?'one post brought':i.posts.length+' posts brought'} ${pct(100*sum/i.total)} of all your impressions.${i.posts.length>1&&br>0&&rates[br]>rates[0]*1.2?` Post ${br+1} got fewer views but more people reacted to it. That topic is worth another post.`:''}</p>`:''}</section>`)}
+  if(full){
+    const parts=[['Reactions',i.react],['Comments',i.com],['Reposts',i.reps],['Saves',i.saves]].filter(q=>q[1]>0),sum=parts.reduce((a,q)=>a+q[1],0);
+    if(parts.length>1)H.push(`<section><h2>Where the engagement came from</h2><div class="seg">${parts.map((q,k)=>`<i class="c${k}" style="flex:${q[1]}" title="${q[0]}: ${fmt(q[1])}"></i>`).join('')}</div><ul class="key">${parts.map((q,k)=>`<li><i class="c${k}"></i>${q[0]} <b>${fmt(q[1])}</b> <span>${pct(100*q[1]/sum)}</span></li>`).join('')}</ul>
+      ${i.react&&i.com?`<p>For every comment, people left ${fmt(Math.max(1,Math.round(i.react/i.com)))} reactions. Ending a post with a question is the easiest way to turn reactions into comments.</p>`:''}</section>`);
+    if(i.out!=null)H.push(`<section><h2>Who you reached</h2><p class="big2">${Math.round(i.out)}%</p><p>of your impressions came from people outside your network: not following you and not connected to you.</p><div class="seg"><i class="c0" style="flex:${100-i.out}"></i><i class="c1" style="flex:${i.out}"></i></div><ul class="key"><li><i class="c0"></i>Your network <b>${Math.round(100-i.out)}%</b></li><li><i class="c1"></i>Everyone else <b>${Math.round(i.out)}%</b></li></ul></section>`);
+    if(i.aud.length)H.push(`<section><h2>Who saw your posts</h2><ul class="rows">${i.aud.map(q=>`<li><span>${esc(q[1])}</span><b>${pct(q[2])}</b><div class="bar"><i style="width:${Math.min(100,q[2]*2)}%"></i></div><small>Top ${esc(q[0].toLowerCase())}</small></li>`).join('')}</ul></section>`);
+    if(i.total&&i.share>0&&i.share<.5)H.push(`<section><h2>If every month had been ${MN[i.bi]}</h2><p class="big2">${fmt(i.best*12)}</p><p>impressions in a year, ${(i.best*12/i.total).toFixed(1)} times what you got in ${esc(y)}. Look at what you posted in ${MN[i.bi]} and do more of it.</p></section>`)}
+  box.innerHTML=H.join('');
+  const b=box.querySelector('.big');if(b&&count&&!still){const n=+b.dataset.n,t0=performance.now();(function go(){const p=1-(1-Math.min(1,(performance.now()-t0)/1000))**4;b.textContent=fmt(n*p);if(p<1&&b.isConnected)requestAnimationFrame(go)})()}}
+function stats(){const u=api.user,a=u?api.account():{},nm=s.name==SAMPLE.name?(a.name||'Your year'):s.name;$('st-name').textContent=nm;
+  $('st-sub').textContent=[s.role==SAMPLE.role?'':s.role,u?`Signed in with ${PNAME(a.provider)}`:''].filter(Boolean).join('. ')||(hasStats?`${s.year} on LinkedIn`:'');
+  const src=photo||a.picture||'',pic=$('st-pic');pic.hidden=!src;$('st-ph').hidden=!!src;if(src){pic.referrerPolicy='no-referrer';pic.src=src}else $('st-ph').textContent=nm=='Your year'?'':[...nm][0];
+  $('st-empty').hidden=hasStats;$('st-full').hidden=$('st-act').hidden=$('st-ink').hidden=!hasStats;$('nav-s').hidden=!hasStats&&!u;
+  if(hasStats){report($('b-stats'),film,true);if(P.stats){P.stats.t=still?D:0;P.stats.playing=!still}else P.stats=player($('f-stats'),film)}}
 
 /* save */
 const say=m=>$('msg').textContent=$('st-msg').textContent=m,lock=b=>{P.make.busy=b;if(P.stats)P.stats.busy=b;['vid','png','st-vid','st-png'].forEach(i=>$(i).disabled=b)};
-$('png').onclick=async()=>{lock(true);try{await save(`linkedin-${num(s.year)}-poster.png`,await poster(film));say('Poster ready, 2160 by 2700 pixels.')}catch{say('The poster was not saved. Press Save poster image to try again.')}lock(false)};
+$('png').onclick=async()=>{lock(true);try{await save(`linkedin-${num(s.year)}-poster.png`,await poster(film));say('Poster saved, 2160 by 2700 pixels.')}catch{say('The poster was not saved. Press Save poster to try again.')}lock(false)};
 $('vid').onclick=async()=>{lock(true);let b;try{b=await video(film,say)}catch{say('This browser cannot make the video. Try Chrome or Edge on a computer.');return lock(false)}
-  try{await save(`linkedin-${num(s.year)}-film.${b.type.includes('mp4')?'mp4':'webm'}`,b);say('Video ready. Upload it to LinkedIn as a video post.')}catch{say('The video was made but not saved. Press Save video to try again.')}lock(false)};
-
+  try{await save(`linkedin-${num(s.year)}-film.${b.type.includes('mp4')?'mp4':'webm'}`,b);say('Video saved. Upload it to LinkedIn as a video post, with the text below.')}catch{say('The video was made but not saved. Press Save video to try again.')}lock(false)};
 $('st-vid').onclick=()=>$('vid').click();$('st-png').onclick=()=>$('png').click();
 
 /* accounts */
@@ -86,10 +93,10 @@ async function access(){if(api.ready)try{ON=await api.providers()}catch{}
 const dlg=$('dlg');$('dlg-x').onclick=()=>dlg.close();
 function askSignIn(){$('provs').replaceChildren();
   if(api.user){$('dlg-h').textContent='Your account';$('dlg-p').textContent=`Signed in with ${PNAME(api.account().provider)} as ${api.account().name||api.user.email||'you'}.`;const a=document.createElement('button');a.textContent='Sign out';a.onclick=async()=>{await api.signOut();dlg.close()};$('provs').append(a)}
-  else if(!api.ready){$('dlg-h').textContent='Sign-in is not switched on yet';$('dlg-p').textContent='The site owner still has to connect accounts. You can already make your film and save it.'}
-  else{$('dlg-h').textContent='Sign in';$('dlg-p').textContent='Pick the account to use. Nothing is posted for you, and your page stays unpublished until you press Publish.';
-    for(const[id,n]of PROVIDERS.filter(p=>ON[p[0]])){const b=document.createElement('button');b.textContent=`Continue with ${n}`;if(id=='linkedin_oidc')b.className='li';b.onclick=()=>signIn(id,m=>$('dlg-p').textContent=m);$('provs').append(b)}}
-  dlg.showModal();const g=$('dlg-art').getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,840,300);g.fillStyle='#fff';for(let y=0;y<12;y++)for(let x=0;x<33;x++){const d=Math.hypot(x-16,(y-5.5)*1.1);g.beginPath();g.arc(20+x*25,15+y*24.5,1.5+8*(.5+.5*Math.sin(d*.85-1.2))*Math.max(.12,1-d/19),0,7);g.fill()}}
+  else if(!api.ready){$('dlg-h').textContent='Sign-in is not on yet';$('dlg-p').textContent='You can still make your film and save it.'}
+  else{$('dlg-h').textContent='Sign in';$('dlg-p').textContent='Nothing is posted for you, and your page stays private until you press Publish.';
+    for(const[id,n]of PROVIDERS.filter(p=>ON[p[0]])){const b=document.createElement('button');b.textContent=`Sign in with ${n}`;if(id=='linkedin_oidc')b.className='li';b.onclick=()=>signIn(id,m=>$('dlg-p').textContent=m);$('provs').append(b)}}
+  dlg.showModal();const g=$('dlg-art').getContext('2d'),c=getComputedStyle(document.body).backgroundColor;g.clearRect(0,0,880,240);g.fillStyle=c;for(let y=0;y<10;y++)for(let x=0;x<36;x++){const r=Math.max(0,11*(1-x/40)*(.5+.5*Math.sin(y*.7+x*.25)));if(r>.5){g.beginPath();g.arc(12+x*24.5,12+y*24,r,0,7);g.fill()}}}
 $('acct').onclick=$('pub-in').onclick=askSignIn;
 const pm=m=>$('pmsg').textContent=m,HANDLE=/^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$/,slug=v=>v.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,30).replace(/-+$/,'');
 function pubState(){$('pub-out').hidden=!!api.user;$('pub-on').hidden=!api.user;$('delme').hidden=!api.user;$('unpub').hidden=$('pub-view').hidden=!row;$('publish').textContent=row?'Update my page':'Publish my page';if(row)$('pub-view').href='#p-'+row.handle}
@@ -98,7 +105,7 @@ const PNAME=p=>(PROVIDERS.find(q=>q[0]==p)||[,p||'Sign-in'])[1];
 async function accountPhoto(){const a=api.account();if(!a.picture)return $('who-msg').textContent='This account sent no picture. Add one below.';
   try{await setPhoto(await loadImg(a.picture,true));return true}catch{}
   try{const u=URL.createObjectURL(await api.avatar());await setPhoto(await loadImg(u));URL.revokeObjectURL(u);return true}catch{$('who-msg').textContent='Your picture could not be placed in the film. Add the same photo below.'}}
-$('who-use').onclick=async()=>{const a=api.account();if(a.name){s.name=clean({name:a.name}).name;fill();sync()}if(await accountPhoto())$('who-msg').textContent='Your account name and photo are in the film.';P.make.show(1.2)};
+$('who-use').onclick=async()=>{const a=api.account();if(a.name){s.name=clean({name:a.name}).name;fill();sync()}if(await accountPhoto())$('who-msg').textContent='Your account name and photo are in the film.';P.make.show(2)};
 async function onUser(u){row=null;if(!u)$('acct').textContent='Sign in';
   const w=$('who');w.hidden=!u;
   if(u){const a=api.account();$('who-name').textContent=a.name||'Your account';$('who-mail').textContent=a.email?a.email+' (only you see this)':'';$('who-ok').textContent=`Signed in with ${PNAME(a.provider)}`;$('who-msg').textContent='';
@@ -107,10 +114,10 @@ async function onUser(u){row=null;if(!u)$('acct').textContent='Sign in';
     try{row=await api.mine();if(row&&!touched){s=clean(row.data);hasStats=true;if(row.photo)try{const z=[s.zoom,s.px,s.py];await setPhoto(await loadImg(api.photoUrl(row),true));[s.zoom,s.px,s.py]=z}catch{}touched=true;fill();sync()}}catch{pm('Your page could not be checked just now. Reload to try again.')}
     if(!row){if(s.name==SAMPLE.name&&a.name){s.name=clean({name:a.name}).name;fill();sync()}if(!photo)await accountPhoto()}
     $('handle').value=row?.handle||slug(s.name==SAMPLE.name?'':s.name)}
-  document.querySelectorAll('[data-li] span').forEach(b=>b.textContent=u?'Open my statistics':'Continue with LinkedIn');pubState();$('nav-s').hidden=!u&&!hasStats;if(location.hash=='#stats')stats()}
+  document.querySelectorAll('[data-li] span').forEach(b=>b.textContent=u?'Open my year':'Sign in with LinkedIn');pubState();$('nav-s').hidden=!u&&!hasStats;if(location.hash=='#stats')stats()}
 $('publish').onclick=async()=>{const h=slug($('handle').value);$('handle').value=h;
   if(!touched||!s.name.trim()||s.name.trim()==SAMPLE.name||!film.info.total)return pm('Add your own name and numbers first. The sample cannot be published.');
-  const same=[[s.role==SAMPLE.role,'what you do'],[s.m.filter((v,i)=>num(v)==SAMPLE.m[i]).length>2,'the monthly impressions'],[num(s.newf)==SAMPLE.newf,'new followers'],[num(s.fol)==SAMPLE.fol,'followers now'],[num(s.eng)==SAMPLE.eng,'engagements'],[num(s.com)==SAMPLE.com,'comments'],[s.tops.some((q,i)=>q[0]==SAMPLE.tops[i][0]),'the topics']].filter(q=>q[0]).map(q=>q[1]);
+  const same=[[s.role==SAMPLE.role,'what you do'],[s.m.filter((v,i)=>num(v)==SAMPLE.m[i]).length>2,'the monthly impressions'],[num(s.newf)==SAMPLE.newf,'new followers'],[num(s.fol)==SAMPLE.fol,'followers now'],[num(s.eng)==SAMPLE.eng,'engagements'],[num(s.com)==SAMPLE.com,'comments'],[num(s.reach)==SAMPLE.reach,'members reached'],[isSamplePosts(),'the post titles']].filter(q=>q[0]).map(q=>q[1]);
   if(same.length)return pm(`These still show the sample: ${same.join(', ')}. Change or empty them, then publish.`);
   if(!HANDLE.test(h))return pm('Choose a page name of 3 to 30 letters, numbers or hyphens.');
   if(s.link&&!okLink(s.link))return pm('The LinkedIn address should look like https://www.linkedin.com/in/your-name.');
@@ -128,32 +135,33 @@ $('wipe').onclick=()=>{s=clean(SAMPLE);photo='';img=null;touched=hasStats=false;
 let grid=null;const PAGE=12;
 async function rowFilm(r){let m=null;if(r.photo)try{m=await loadImg(api.photoUrl(r),true)}catch{}return createFilm(r.data,m)}
 async function people(more){const msg=$('ppl-msg');
-  if(!api.ready){msg.textContent='Pick a style, add your numbers and photo, and post it.';return}
+  if(!api.ready){msg.textContent='Pick an ink, add your numbers and photo, and post it.';return}
   if(grid&&!more)return;if(!more){grid=0;$('grid').replaceChildren()}msg.textContent='Loading…';
-  try{const rs=await api.people(grid,PAGE);grid+=rs.length;$('more').hidden=rs.length<PAGE;msg.textContent=grid?'Films shared by the people who made them.':'No one has published a page yet. Yours could be the first.';
+  try{const rs=await api.people(grid,PAGE);grid+=rs.length;$('more').hidden=rs.length<PAGE;msg.textContent=grid?'Years shared by the people who lived them.':'No one has published a page yet. Yours could be the first.';
     $('ppl-real').hidden=!grid;const fs=await Promise.all(rs.map(rowFilm));
     fs.forEach((f,i)=>$('grid').append(card(f,f.state.name,`${fmt(f.info.total)} impressions in ${f.state.year}`+(rs[i].account_provider=='linkedin_oidc'?'. Signed in with LinkedIn':''),'#p-'+rs[i].handle)))}
   catch{grid=null;msg.textContent='Pages could not be loaded. Reload to try again.'}}
 $('more').onclick=()=>people(true);
-const blank=clean({name:'',m:[]});
-async function profile(h){const set=(n,r)=>{$('pf-name').textContent=n;$('pf-role').textContent=r};set('Loading…','');$('pf-stats').replaceChildren();$('pf-li').hidden=$('pf-copy').hidden=true;$('pf-note').hidden=$('pf-ok').hidden=true;$('f-profile').hidden=true;
+async function profile(h){const set=(n,r)=>{$('pf-name').textContent=n;$('pf-role').textContent=r};set('Loading…','');$('pf-li').hidden=$('pf-copy').hidden=true;$('pf-ok').hidden=true;$('pf-body').hidden=true;$('pf-pic').hidden=true;$('pf-ph').hidden=false;$('pf-ph').textContent='';
   let r=null;try{r=api.ready?await api.byHandle(h):null}catch{return set('This page could not be loaded','Check your connection and reload.')}
   if(location.hash!='#p-'+h)return;if(!r)return set('No page here','It may have been taken down, or the address has a typo.');
-  const f=await rowFilm(r);if(location.hash!='#p-'+h)return;const d=f.state,i=f.info;set(d.name,d.role);document.title=`${d.name}, ${d.year} in dots`;
-  for(const[k,v]of[['impressions',fmt(i.total)],['new followers',i.newf&&'+'+fmt(i.newf)],['best month',i.total&&MN[i.bi]],['engagement rate',i.eng&&(100*i.eng/Math.max(1,i.total)).toFixed(1)+'%']]){if(!v)continue;const w=document.createElement('div'),t=document.createElement('dt'),q=document.createElement('dd');t.textContent=k;q.textContent=v;w.append(t,q);$('pf-stats').append(w)}
-  if(r.account_name){$('pf-ok').hidden=false;$('pf-ok').lastElementChild.textContent=`Published from the ${PNAME(r.account_provider)} account of ${r.account_name}`}
-  const l=okLink(d.link);$('pf-li').hidden=!l;if(l)$('pf-li').href=l;$('pf-copy').hidden=$('pf-note').hidden=$('f-profile').hidden=false;
+  const f=await rowFilm(r);if(location.hash!='#p-'+h)return;const d=f.state;set(d.name,[d.role,`${d.year} on LinkedIn`].filter(Boolean).join('. '));document.title=`${d.name}, ${d.year} in dots`;
+  if(r.photo){$('pf-pic').src=api.photoUrl(r);$('pf-pic').hidden=false;$('pf-ph').hidden=true}else $('pf-ph').textContent=[...d.name][0]||'';
+  if(r.account_name){$('pf-ok').hidden=false;$('pf-ok').textContent=`Published from the ${PNAME(r.account_provider)} account of ${r.account_name}`}
+  const l=okLink(d.link);$('pf-li').hidden=!l;if(l)$('pf-li').href=l;$('pf-copy').hidden=$('pf-body').hidden=false;report($('pf-rep'),f,true);
   if(P.profile){P.profile.film=f;P.profile.t=still?D:0;P.profile.playing=!still;P.profile.paint()}else P.profile=player($('f-profile'),f)}
 $('pf-copy').onclick=()=>copyText($('pf-copy'),location.href);
 
-/* styles */
-const EX=[['Aurora',1],['Sunset',.62],['Ocean',1.7],['Berry',.35],['Classic',2.6]].map(([k,n],i)=>[k,createFilm({...SAMPLE,theme:k,role:'Your job title',m:SAMPLE.m.map((v,j)=>Math.round(v*n*(1+.55*Math.sin(j*1.3+i*2.1)))),newf:Math.round(1240*n),fol:Math.round(3180*n),eng:Math.round(1928*n),com:Math.round(214*n)})]);
-function styles(box){if(box.children.length)return;for(const[k,f]of EX){const a=card(f,k,'Example','#make');a.addEventListener('click',()=>{s.theme=k;sync()});box.append(a)}}
+/* inks */
+const EX=[['Red',1],['Blue',.62],['Green',1.7],['Orange',.35],['Night',2.6]].map(([k,n],i)=>[k,createFilm({...SAMPLE,theme:k,role:'Your job title',m:SAMPLE.m.map((v,j)=>Math.round(v*n*(1+.55*Math.sin(j*1.3+i*2.1)))),newf:Math.round(1240*n),fol:Math.round(3180*n),eng:Math.round(1928*n),com:Math.round(214*n),reach:Math.round(18400*n),posts:SAMPLE.posts.map(p=>[p[0],Math.round(p[1]*n),Math.round(p[2]*n)])})]);
+function styles(box){if(box.children.length)return;for(const[k,f]of EX){const a=card(f,k,'Sample numbers','#make');a.addEventListener('click',()=>{s.theme=k;sync()});box.append(a)}}
 
 /* views */
 function route(){const h=location.hash.slice(1),v=h.startsWith('p-')?'profile':['make','people','privacy','stats'].includes(h)?h:'home';
   for(const n of['home','make','people','privacy','profile','stats'])$('v-'+n).hidden=n!=v;document.title='Year in Dots';scrollTo(0,0);
-  document.querySelectorAll('#v-'+v+' .styles').forEach(styles);if(v=='home'&&!P.home){const f=createFilm({...SAMPLE});P.home=player($('f-home'),f,{loop:true});tiles($('b-home'),f)}if(v=='stats')stats();$('nav-s').hidden=!api.user&&!hasStats;if(v=='make')P.make??=player($('f-make'),film);if(v=='people')people();if(v=='profile')profile(h.slice(2))}
+  document.querySelectorAll('#v-'+v+' .styles').forEach(styles);
+  if(v=='home'&&!P.home){const f=createFilm({...SAMPLE,theme:s.theme});P.home=player($('f-home'),f,{loop:true});report($('b-home'),f,false)}
+  if(v=='stats')stats();$('nav-s').hidden=!api.user&&!hasStats;if(v=='make')P.make??=player($('f-make'),film);if(v=='people')people();if(v=='profile')profile(h.slice(2))}
 await Promise.race([fontsReady(),new Promise(r=>setTimeout(r,1500))]);fontsReady().then(()=>{film.rebuild();for(const p of Object.values(P)){p.film.rebuild();p.paint()}});
 if(photo)try{img=await loadImg(photo)}catch{photo=''}
 P.make=player($('f-make'),film);fill();sync();

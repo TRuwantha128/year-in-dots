@@ -1,5 +1,5 @@
 // Video and image export, plus reading LinkedIn's analytics export. All of it runs in the browser.
-import {D,SIZE,num} from './film.js?v=8';
+import {D,SIZE,num} from './film.js?v=9';
 const [W,H]=SIZE;
 export const script=u=>new Promise((r,j)=>{const e=document.createElement('script');e.src=u;e.onload=r;e.onerror=()=>j(Error('Part of the page did not load. Check your connection and try again.'));document.head.append(e)});
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
@@ -27,9 +27,12 @@ export async function video(film,say){let b=null;try{b=await encode(film,say)}ca
 // LinkedIn export: a workbook with daily impressions and daily new followers.
 export async function readExport(file,year){
   if(!window.XLSX)await script('vendor/xlsx.full.min.js');
-  const wb=XLSX.read(await file.arrayBuffer(),{cellDates:true}),out={m:Array(12).fill(0),days:0,eng:0,newf:0,fdays:0,fol:0,aud:[]};
+  const wb=XLSX.read(await file.arrayBuffer(),{cellDates:true}),out={m:Array(12).fill(0),days:0,eng:0,newf:0,fdays:0,fol:0,aud:[],reach:0,posts:[]};
   for(const n of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''});
-    for(const r of rows){const i=r.findIndex(c=>/total followers/i.test(c));if(i>=0)out.fol=num(r[i+1])||out.fol}
+    for(const r of rows){let i=r.findIndex(c=>/total followers/i.test(c));if(i>=0)out.fol=num(r[i+1])||out.fol;i=r.findIndex(c=>/^members reached$/i.test(String(c).trim()));if(i>=0)out.reach=num(r[i+1])||out.reach}
+    // top posts sheet: the export lists links and dates, not titles
+    if(/top posts/i.test(n)){const h=rows.findIndex(r=>r.some(c=>/post url/i.test(c))&&r.some(c=>/impressions/i.test(c)));if(h>=0){const T=rows[h].map(c=>String(c).trim().toLowerCase()),u=T.findIndex(c=>c.includes('post url')),d=T.findIndex(c=>c.includes('publish date')),im=T.findIndex(c=>c.startsWith('impressions'));
+      for(const r of rows.slice(h+1)){if(out.posts.length>=3)break;const v=num(r[im]);if(!r[u]||!v)continue;const dt=r[d] instanceof Date?r[d]:new Date(r[d]);out.posts.push([isNaN(dt)?'Post '+(out.posts.length+1):'Post from '+dt.toLocaleDateString('en-GB',{day:'numeric',month:'long'}),v,''])}}}
     // audience sheet: category, value, share
     if(/demograph/i.test(n)){const seen={};for(const r of rows){const[c,v,p]=r.map(q=>String(q).trim()),raw=parseFloat(p),pc=/%/.test(p)?raw:raw<=1?raw*100:raw;if(c&&v&&isFinite(pc)&&!seen[c]){seen[c]=1;out.aud.push([c,v,pc])}}}
     const h=rows.findIndex(r=>r.some(c=>/^date$/i.test(String(c).trim())));if(h<0)continue;
