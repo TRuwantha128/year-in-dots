@@ -1,7 +1,7 @@
-import {createFilm,clean,num,fmt,MN,THEMES,SAMPLE,D,SIZE,fontsReady,okLink} from './film.js?v=5';
-import {save,poster,video,readExport} from './save.js?v=5';
-import {PROVIDERS} from './config.js?v=5';
-import * as api from './api.js?v=5';
+import {createFilm,clean,num,fmt,MN,THEMES,SAMPLE,D,SIZE,fontsReady,okLink} from './film.js?v=6';
+import {save,poster,video,readExport} from './save.js?v=6';
+import {PROVIDERS} from './config.js?v=6';
+import * as api from './api.js?v=6';
 const $=i=>document.getElementById(i),KEY='year-in-dots',still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const loadImg=(u,cors)=>new Promise((r,j)=>{const m=new Image();if(cors)m.crossOrigin='anonymous';m.onload=()=>r(m);m.onerror=j;m.src=u});
 
@@ -150,14 +150,17 @@ function styles(box){if(box.children.length)return;for(const[k,f]of EX){const a=
 function route(){const h=location.hash.slice(1),v=h.startsWith('p-')?'profile':['make','people','privacy','stats'].includes(h)?h:'home';
   for(const n of['home','make','people','privacy','profile','stats'])$('v-'+n).hidden=n!=v;document.title='Year in Dots';scrollTo(0,0);
   document.querySelectorAll('#v-'+v+' .styles').forEach(styles);if(v=='home'&&!P.home){const f=createFilm({...SAMPLE});P.home=player($('f-home'),f,{loop:true});tiles($('b-home'),f)}if(v=='stats')stats();$('nav-s').hidden=!api.user&&!hasStats;if(v=='make')P.make??=player($('f-make'),film);if(v=='people')people();if(v=='profile')profile(h.slice(2))}
-await fontsReady();
+await Promise.race([fontsReady(),new Promise(r=>setTimeout(r,1500))]);fontsReady().then(()=>{film.rebuild();for(const p of Object.values(P)){p.film.rebuild();p.paint()}});
 if(photo)try{img=await loadImg(photo)}catch{photo=''}
 P.make=player($('f-make'),film);fill();sync();
 const q=new URLSearchParams(location.search),back=(()=>{try{const b=sessionStorage.getItem('back');sessionStorage.removeItem('back');return b}catch{}})();
 const failed=q.get('error_description')||new URLSearchParams(location.hash.slice(1)).get('error_description');
 if(q.has('code')||q.has('error'))location.hash=failed?'home':back||'stats';
-if(!api.ready)await access(),route();
+// Show the page first; accounts connect in the background, because the database can take seconds to wake.
+const needsDb=()=>api.ready&&/^#(people|p-)/.test(location.hash);
+if(!needsDb())route();addEventListener('hashchange',route);
 try{await api.connect(onUser)}catch{}
 if(q.has('code')||q.has('error'))history.replaceState(null,'',location.pathname+location.hash);
-if(api.ready)await access(),route();addEventListener('hashchange',route);
+if(needsDb())route();
+await access();
 if(failed){const p=document.querySelector('[data-soon]');p.hidden=false;p.textContent=`Sign-in did not finish: ${failed}`}
