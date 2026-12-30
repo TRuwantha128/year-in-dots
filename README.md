@@ -8,7 +8,7 @@ The site is plain HTML, CSS and JavaScript on GitHub Pages, with no build step. 
 
 1. Open the repository's **Settings > Pages**.
 2. Under **Build and deployment**, choose **Deploy from a branch**, then `main` and `/ (root)`.
-3. The site appears at `https://<your-user>.github.io/<repository>/`. If that is not `truwantha128.github.io/year-in-dots`, change the `og:image` address in `index.html`.
+3. The site appears at `https://<your-user>.github.io/<repository>/`. This copy is at `tharinduruwantha.me/year-in-dots`. If yours is elsewhere, change the `og:image` address in `index.html`.
 
 ## Turn on sign-in and sharing
 
