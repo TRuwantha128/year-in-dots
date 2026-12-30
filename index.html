@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Year in Dots</title>
-<meta name="claude:search" content="A website for making and sharing animated LinkedIn year-in-review films. People type their impressions, followers and topics, add a photo, save a portrait MP4 or poster image, and can sign in to publish a public profile page. Light, airy gradient look with glass cards with a live film. Also called LinkedIn Wrapped or yearly recap maker.">
+<meta name="claude:search" content="A website for making and sharing animated LinkedIn year-in-review films. People type their impressions, followers and topics, add a photo, save a portrait MP4 or poster image, and can sign in to publish a public profile page. Bright gradient look with glass cards and glowing dots with a live film. Also called LinkedIn Wrapped or yearly recap maker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Turn your LinkedIn year into an 18-second film, then share it on your own page.">
 <meta property="og:title" content="My LinkedIn year, as a film">
@@ -11,7 +11,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317324d'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='9' cy='23' r='3'/%3E%3Ccircle cx='16' cy='23' r='3'/%3E%3Ccircle cx='16' cy='16' r='3'/%3E%3Ccircle cx='23' cy='23' r='3'/%3E%3Ccircle cx='23' cy='16' r='3'/%3E%3Ccircle cx='23' cy='9' r='3'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&family=Red+Hat+Text:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="css/site.css?v=6">
+<link rel="stylesheet" href="css/site.css?v=7">
 </head><body>
 <header><a class="logo" href="#home"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><circle cx="6" cy="26" r="4"/><circle cx="16" cy="26" r="4"/><circle cx="16" cy="16" r="4"/><circle cx="26" cy="26" r="4"/><circle cx="26" cy="16" r="4"/><circle cx="26" cy="6" r="4"/></g></svg>Year in Dots</a>
 <nav><a href="#people" id="nav-p">Examples</a><a href="#stats" id="nav-s" hidden>My stats</a><button id="acct" hidden>Sign in</button></nav></header>
@@ -25,7 +25,7 @@
 
 <main id="v-stats" class="mesh" hidden><section class="wrap">
 <div class="me"><span class="ph" id="st-ph"></span><img id="st-pic" alt="" hidden><div><h1 id="st-name"></h1><p id="st-sub"></p></div><div class="row" id="st-act"><button class="main" id="st-vid">Save video</button><button id="st-png">Save poster</button><a class="btn" href="#make">Edit details</a></div></div>
-<p id="st-msg" role="status"></p>
+<div class="row" id="st-sws" aria-label="Film style" hidden></div><p id="st-msg" role="status"></p>
 <div id="st-empty" class="glass empty"><div><h2>Your statistics go here</h2><p>LinkedIn has not yet allowed this site to read post statistics after sign-in. Until it does, add your year once and everything fills in.</p></div><div class="row"><a class="btn main" href="#make">Type my numbers</a><label class="file" data-drop>Use my LinkedIn export<input type="file" accept=".xlsx,.xls,.csv"></label><p data-dmsg role="status"></p></div></div>
 <div class="bento" id="st-full" hidden><div class="film" id="f-stats"></div><div class="tiles" id="b-stats"></div></div>
 </section></main>
@@ -66,5 +66,5 @@
 <footer><span>Year in Dots is independent and not affiliated with LinkedIn.</span><a href="#privacy">Privacy</a></footer>
 
 <dialog id="dlg" aria-labelledby="dlg-h"><canvas id="dlg-art" width="840" height="300" aria-hidden="true"></canvas><div class="in"><h2 id="dlg-h">Sign in</h2><p id="dlg-p"></p><div id="provs"></div><button id="dlg-x">Close</button></div></dialog>
-<script type="module" src="js/app.js?v=6"></script>
+<script type="module" src="js/app.js?v=7"></script>
 </body></html>
