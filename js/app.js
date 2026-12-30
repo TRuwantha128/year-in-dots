@@ -1,7 +1,7 @@
-import {createFilm,clean,num,fmt,MN,THEMES,SAMPLE,D,SIZE,fontsReady,okLink} from './film.js?v=6';
-import {save,poster,video,readExport} from './save.js?v=6';
-import {PROVIDERS} from './config.js?v=6';
-import * as api from './api.js?v=6';
+import {createFilm,clean,num,fmt,MN,THEMES,SAMPLE,D,SIZE,fontsReady,okLink} from './film.js?v=8';
+import {save,poster,video,readExport} from './save.js?v=8';
+import {PROVIDERS} from './config.js?v=8';
+import * as api from './api.js?v=8';
 const $=i=>document.getElementById(i),KEY='year-in-dots',still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const loadImg=(u,cors)=>new Promise((r,j)=>{const m=new Image();if(cors)m.crossOrigin='anonymous';m.onload=()=>r(m);m.onerror=j;m.src=u});
 
@@ -24,14 +24,15 @@ try{let o=JSON.parse(localStorage.getItem(KEY));if(!o){const v1=JSON.parse(local
 const film=createFilm(s),P={},keep=()=>{try{localStorage.setItem(KEY,JSON.stringify({s,photo,touched,stats:hasStats}))}catch{}};
 $('mon').innerHTML=MN.map((m,i)=>`<label>${m.slice(0,3)}<input id="m${i}" inputmode="numeric"></label>`).join('');
 $('tops').innerHTML=[0,1,2].map(i=>`<div class="t"><label>Topic ${i+1}<input id="tn${i}" maxlength="50"></label><label>Share %<input id="tp${i}" inputmode="decimal"></label></div>`).join('');
-$('sws').innerHTML=Object.entries(THEMES).map(([k,v])=>`<button class="sw" data-k="${k}"><i style="background:linear-gradient(90deg,${v.hot} 50%,${v.soft} 50%)"></i>${k}</button>`).join('');
+$('sws').innerHTML=Object.entries(THEMES).map(([k,v])=>`<button class="sw" data-k="${k}"><i style="background:linear-gradient(135deg,${v.dark.join()})"></i>${k}</button>`).join('');
 const TXT=['name','role','year','newf','fol','eng','com','link'],CROP=['zoom','px','py'],shown=v=>typeof v=='number'?fmt(v):v;
 function fill(){TXT.forEach(k=>$(k).value=shown(s[k]));s.m.forEach((v,i)=>$('m'+i).value=shown(v));s.tops.forEach((q,i)=>{$('tn'+i).value=q[0];$('tp'+i).value=q[1]});CROP.forEach(k=>$(k).value=s[k])}
-function sync(){film.set(s,img);$('tot').textContent=fmt(film.info.total);$('cap').textContent=film.caption();$('samp').hidden=touched;$('crop').hidden=$('nop').hidden=!img;document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==s.theme));P.make?.paint();keep()}
+function sync(){film.set(s,img);tint(document.body,s.theme);$('tot').textContent=fmt(film.info.total);$('cap').textContent=film.caption();$('samp').hidden=touched;$('crop').hidden=$('nop').hidden=!img;document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==s.theme));P.make?.paint();P.stats?.paint();keep()}
 $('ed').addEventListener('input',e=>{const id=e.target.id,v=e.target.value;let q;if(e.target.type=='file')return;
   if(CROP.includes(id))s[id]=+v;else if(TXT.includes(id))s[id]=v;else if(q=/^m(\d+)$/.exec(id))s.m[q[1]]=v;else if(q=/^t([np])(\d)$/.exec(id))s.tops[q[2]][q[1]=='n'?0:1]=v;else return;
   touched=true;if(id[0]=='m')hasStats=true;sync();if(!P.make.playing)P.make.show(id[0]=='m'?9.2:CROP.includes(id)?1.2:D)});
-$('sws').onclick=e=>{const b=e.target.closest('.sw');if(b){s.theme=b.dataset.k;sync()}};
+$('st-sws').innerHTML=$('sws').innerHTML;
+$('sws').onclick=$('st-sws').onclick=e=>{const b=e.target.closest('.sw');if(b){s.theme=b.dataset.k;sync()}};
 async function setPhoto(m){const k=Math.min(1,800/Math.min(m.width,m.height)),c=document.createElement('canvas');c.width=m.width*k;c.height=m.height*k;c.getContext('2d').drawImage(m,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.88);img=await loadImg(photo);s.zoom=1;s.px=.5;s.py=.3;fill();sync()}
 $('photo').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const u=URL.createObjectURL(f);await setPhoto(await loadImg(u));URL.revokeObjectURL(u);P.make.show(1.2)}catch{$('msg').textContent='That photo could not be opened. Try a JPG or PNG.'}e.target.value=''};
 $('nop').onclick=()=>{photo='';img=null;sync()};
@@ -46,15 +47,18 @@ $('copy').onclick=()=>copyText($('copy'),film.caption());
 
 /* statistics */
 const N$='http://www.w3.org/2000/svg';
-function area(svg,m,bi){const w=svg.clientWidth||300,h=svg.clientHeight||80,lab=h>120,b=lab?h-24:h-4,mx=Math.max(...m,1),X=i=>8+i*(w-16)/11,Y=v=>b-(b-(lab?26:8))*v/mx;
+let gid=0;
+function area(svg,m,bi){const id=svg.dataset.g||(svg.dataset.g='ar'+gid++);const w=svg.clientWidth||300,h=svg.clientHeight||80,lab=h>120,b=lab?h-24:h-4,mx=Math.max(...m,1),X=i=>8+i*(w-16)/11,Y=v=>b-(b-(lab?26:8))*v/mx;
   let d=`M${X(0)} ${Y(m[0])}`;for(let i=1;i<12;i++){const c=(X(i-1)+X(i))/2;d+=`C${c} ${Y(m[i-1])} ${c} ${Y(m[i])} ${X(i)} ${Y(m[i])}`}
-  svg.innerHTML=`<path d="${d}L${X(11)} ${b}L${X(0)} ${b}Z" fill="#0a66c2" opacity=".14"/><path d="${d}" fill="none" stroke="#0a66c2" stroke-width="3" stroke-linecap="round"/><circle cx="${X(bi)}" cy="${Y(m[bi])}" r="6" fill="#0a66c2" stroke="var(--bg)" stroke-width="3"/>`+(lab?`<text x="${cl(X(bi),36,w-36)}" y="${Y(m[bi])-13}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${fmt(m[bi])}</text>`+m.map((v,i)=>`<text x="${X(i)}" y="${h-3}" text-anchor="middle" font-size="13" fill="var(--mute)">${MN[i].slice(0,w<460?1:3)}</text><rect x="${X(i)-(w/24)}" y="0" width="${w/12}" height="${b}" fill="transparent"><title>${MN[i]}: ${fmt(v)} impressions</title></rect>`).join(''):'')}
+  svg.innerHTML=`<defs><linearGradient id="${id}"><stop stop-color="var(--w1)"/><stop offset=".5" stop-color="var(--w2)"/><stop offset="1" stop-color="var(--w3)"/></linearGradient><linearGradient id="${id}f" x2="0" y2="1"><stop stop-color="var(--w2)" stop-opacity=".55"/><stop offset="1" stop-color="var(--w2)" stop-opacity="0"/></linearGradient></defs><path d="${d}L${X(11)} ${b}L${X(0)} ${b}Z" fill="url(#${id}f)"/><path d="${d}" fill="none" stroke="url(#${id})" stroke-width="${lab?5:4}" stroke-linecap="round"/><circle cx="${X(bi)}" cy="${Y(m[bi])}" r="7" fill="#fff" stroke="var(--w3)" stroke-width="3"/>`+(lab?`<text x="${cl(X(bi),36,w-36)}" y="${Y(m[bi])-13}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${fmt(m[bi])}</text>`+m.map((v,i)=>`<text x="${X(i)}" y="${h-3}" text-anchor="middle" font-size="13" fill="var(--mute)">${MN[i].slice(0,w<460?1:3)}</text><rect x="${X(i)-(w/24)}" y="0" width="${w/12}" height="${b}" fill="transparent"><title>${MN[i]}: ${fmt(v)} impressions</title></rect>`).join(''):'')}
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),watchers=new Map(),size=new ResizeObserver(es=>es.forEach(e=>watchers.get(e.target)?.()));
+// the page takes the colours of the chosen style
+function tint(el,k){const h=THEMES[k];h.dark.forEach((c,i)=>el.style.setProperty('--d'+(i+1),c));h.vivid.forEach((c,i)=>el.style.setProperty('--v'+(i+1),c));[0,2,3].forEach((g,i)=>el.style.setProperty('--w'+(i+1),h.glow[g]));h.light.forEach((c,i)=>el.style.setProperty('--l'+(i+1),c))}
 function tiles(box,f,full){const i=f.info,st=f.state,m=st.m.map(num);box.replaceChildren();
   const T=(label,val,note,wide)=>{const t=document.createElement('div'),a=document.createElement('span'),b=document.createElement('b'),n=document.createElement('small');t.className='tile'+(wide?' wide':'');a.textContent=label;n.textContent=note||'';t.append(a,b,n);box.append(t);
     if(typeof val=='number'&&!still){const t0=performance.now();b.textContent='0';(function go(){const p=1-(1-Math.min(1,(performance.now()-t0)/1100))**4;b.textContent=(val<0?'':label.startsWith('New')?'+':'')+fmt(val*p);if(p<1&&b.isConnected)requestAnimationFrame(go)})()}else b.textContent=typeof val=='number'?(label.startsWith('New')?'+':'')+fmt(val):val;return t};
   const bar=(t,p)=>{const b=document.createElement('div'),x=document.createElement('i');b.className='bar';x.style.width=cl(p,0,100)+'%';b.append(x);t.append(b)};
-  const t=T('Impressions in '+st.year,i.total,i.total?i.pace[0].toUpperCase()+i.pace.slice(1):'',full),g=document.createElementNS(N$,'svg');g.setAttribute('class','chart');g.setAttribute('role','img');g.setAttribute('aria-label','Impressions by month');t.append(g);watchers.set(g,()=>area(g,m,i.bi));size.observe(g);
+  const t=T('Impressions in '+st.year,i.total,i.total?i.pace[0].toUpperCase()+i.pace.slice(1):'',full),g=document.createElementNS(N$,'svg');g.setAttribute('class','chart');g.setAttribute('role','img');g.setAttribute('aria-label','Impressions by month');t.append(g);t.classList.add('lead');watchers.set(g,()=>area(g,m,i.bi));size.observe(g);
   if(i.newf)bar(T('New followers',i.newf,i.fol>i.newf?`${fmt(i.fol)} in total`:''),i.fol>i.newf?100*i.newf/i.fol:100);
   if(i.total)bar(T('Best month',MN[i.bi],`${fmt(i.best)} impressions, ${Math.round(100*i.best/i.total)}% of the year`),100*i.best/i.total);
   if(full){if(i.eng)T('Engagement rate',(100*i.eng/Math.max(1,i.total)).toFixed(1)+'%',`${fmt(i.eng)} engagements`+(i.com?`, ${fmt(i.com)} comments`:''));T('Monthly average',Math.round(i.total/12),'impressions');
@@ -62,7 +66,7 @@ function tiles(box,f,full){const i=f.info,st=f.state,m=st.m.map(num);box.replace
 function stats(){const u=api.user,a=u?api.account():{},nm=s.name==SAMPLE.name?(a.name||'Your statistics'):s.name;$('st-name').textContent=nm;
   $('st-sub').textContent=[s.role==SAMPLE.role?'':s.role,u?`Signed in with ${PNAME(a.provider)}`:''].filter(Boolean).join(', ')||(hasStats?`Your ${s.year} on LinkedIn`:'Add your file to see the full year.');
   const src=photo||a.picture||'',pic=$('st-pic');pic.hidden=!src;$('st-ph').hidden=!!src;if(src){pic.referrerPolicy='no-referrer';pic.src=src}else $('st-ph').textContent=nm=='Your statistics'?'':[...nm][0];
-  $('st-empty').hidden=hasStats;$('st-full').hidden=$('st-act').hidden=!hasStats;$('nav-s').hidden=!hasStats&&!u;
+  $('st-empty').hidden=hasStats;$('st-full').hidden=$('st-act').hidden=$('st-sws').hidden=!hasStats;$('nav-s').hidden=!hasStats&&!u;
   if(hasStats){tiles($('b-stats'),film,true);if(P.stats){P.stats.t=still?D:0;P.stats.playing=!still}else P.stats=player($('f-stats'),film)}}
 
 /* save */
@@ -143,7 +147,7 @@ async function profile(h){const set=(n,r)=>{$('pf-name').textContent=n;$('pf-rol
 $('pf-copy').onclick=()=>copyText($('pf-copy'),location.href);
 
 /* styles */
-const EX=[['Navy',1],['Graphite',.62],['Forest',1.7],['Burgundy',.35],['Stone',2.6]].map(([k,n],i)=>[k,createFilm({...SAMPLE,theme:k,role:'Your job title',m:SAMPLE.m.map((v,j)=>Math.round(v*n*(1+.55*Math.sin(j*1.3+i*2.1)))),newf:Math.round(1240*n),fol:Math.round(3180*n),eng:Math.round(1928*n),com:Math.round(214*n)})]);
+const EX=[['Aurora',1],['Sunset',.62],['Ocean',1.7],['Berry',.35],['Classic',2.6]].map(([k,n],i)=>[k,createFilm({...SAMPLE,theme:k,role:'Your job title',m:SAMPLE.m.map((v,j)=>Math.round(v*n*(1+.55*Math.sin(j*1.3+i*2.1)))),newf:Math.round(1240*n),fol:Math.round(3180*n),eng:Math.round(1928*n),com:Math.round(214*n)})]);
 function styles(box){if(box.children.length)return;for(const[k,f]of EX){const a=card(f,k,'Example','#make');a.addEventListener('click',()=>{s.theme=k;sync()});box.append(a)}}
 
 /* views */

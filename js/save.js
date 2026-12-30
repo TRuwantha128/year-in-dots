@@ -1,5 +1,5 @@
 // Video and image export, plus reading LinkedIn's analytics export. All of it runs in the browser.
-import {D,SIZE,num} from './film.js?v=6';
+import {D,SIZE,num} from './film.js?v=8';
 const [W,H]=SIZE;
 export const script=u=>new Promise((r,j)=>{const e=document.createElement('script');e.src=u;e.onload=r;e.onerror=()=>j(Error('Part of the page did not load. Check your connection and try again.'));document.head.append(e)});
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
