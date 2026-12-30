@@ -1,6 +1,6 @@
 // Accounts and shared profiles, kept in Supabase. Without the two values in config.js the maker still works.
-import {SUPABASE_URL,SUPABASE_KEY} from './config.js?v=4';
-import {script} from './save.js?v=4';
+import {SUPABASE_URL,SUPABASE_KEY} from './config.js?v=5';
+import {script} from './save.js?v=5';
 export const ready=!!(SUPABASE_URL&&SUPABASE_KEY);
 let db;export let user=null;
 export async function connect(onUser){if(!ready)return;

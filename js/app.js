@@ -1,7 +1,7 @@
-import {createFilm,clean,num,fmt,MN,THEMES,SAMPLE,D,SIZE,fontsReady,okLink} from './film.js?v=4';
-import {save,poster,video,readExport} from './save.js?v=4';
-import {PROVIDERS} from './config.js?v=4';
-import * as api from './api.js?v=4';
+import {createFilm,clean,num,fmt,MN,THEMES,SAMPLE,D,SIZE,fontsReady,okLink} from './film.js?v=5';
+import {save,poster,video,readExport} from './save.js?v=5';
+import {PROVIDERS} from './config.js?v=5';
+import * as api from './api.js?v=5';
 const $=i=>document.getElementById(i),KEY='year-in-dots',still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const loadImg=(u,cors)=>new Promise((r,j)=>{const m=new Image();if(cors)m.crossOrigin='anonymous';m.onload=()=>r(m);m.onerror=j;m.src=u});
 
@@ -39,7 +39,7 @@ async function importFile(f,say){say('Reading the file…');
   try{const r=await readExport(f,num(s.year));Object.assign(s,{m:r.m,eng:r.eng||'',com:'',newf:r.fdays?r.newf:'',fol:r.fol||'',aud:r.aud});if(s.role==SAMPLE.role)s.role='';if(s.tops.every((q,i)=>q[0]==SAMPLE.tops[i][0]))s.tops=[['',''],['',''],['','']];touched=true;hasStats=true;fill();sync();
     say(`Filled from ${r.days} days of ${s.year}. Compare the total with LinkedIn.`);return true}catch(x){say(x.message)}}
 $('xls').onchange=async e=>{const f=e.target.files[0];if(f)await importFile(f,m=>$('xmsg').textContent=m);e.target.value=''};
-document.querySelectorAll('[data-drop]').forEach(b=>{const m=b.querySelector('[data-dmsg]'),go=async f=>{if(f&&await importFile(f,t=>m.textContent=t)){$('st-msg').textContent=m.textContent;if(location.hash=='#stats')stats();else location.hash='stats'}};
+document.querySelectorAll('[data-drop]').forEach(b=>{const m=b.querySelector('[data-dmsg]')||b.parentNode.querySelector('[data-dmsg]'),go=async f=>{if(f&&await importFile(f,t=>m.textContent=t)){$('st-msg').textContent=m.textContent;if(location.hash=='#stats')stats();else location.hash='stats'}};
   b.querySelector('input').onchange=e=>{go(e.target.files[0]);e.target.value=''};b.ondragover=e=>{e.preventDefault();b.classList.add('over')};b.ondragleave=()=>b.classList.remove('over');b.ondrop=e=>{e.preventDefault();b.classList.remove('over');go(e.dataTransfer.files[0])}});
 const copyText=async(b,t)=>{const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{b.textContent='Copy was blocked'}setTimeout(()=>b.textContent=o,2000)};
 $('copy').onclick=()=>copyText($('copy'),film.caption());
