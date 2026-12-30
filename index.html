@@ -11,23 +11,26 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317324d'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='9' cy='23' r='3'/%3E%3Ccircle cx='16' cy='23' r='3'/%3E%3Ccircle cx='16' cy='16' r='3'/%3E%3Ccircle cx='23' cy='23' r='3'/%3E%3Ccircle cx='23' cy='16' r='3'/%3E%3Ccircle cx='23' cy='9' r='3'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;900&family=Red+Hat+Text:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/site.css?v=3">
 </head><body>
 <header><a class="logo" href="#home"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor"><circle cx="6" cy="26" r="4"/><circle cx="16" cy="26" r="4"/><circle cx="16" cy="16" r="4"/><circle cx="26" cy="26" r="4"/><circle cx="26" cy="16" r="4"/><circle cx="26" cy="6" r="4"/></g></svg>Year in Dots</a>
-<nav><a href="#people">People</a><a href="#make">Make yours</a><button id="acct">Sign in</button></nav></header>
+<nav><a href="#people" id="nav-p">Examples</a><a href="#make">Make yours</a><button id="acct" hidden>Sign in</button></nav></header>
 
 <main id="v-home" hidden>
-<section class="hero"><div class="copy"><h1>Your LinkedIn year, as a film worth posting</h1><p>Add your numbers and a photo. About 1,350 dots turn them into an 18-second portrait film, a poster and a page you can share.</p>
-<div class="row"><a class="btn inv" href="#make">Make yours</a><a class="btn ghost" href="#people">See people's years</a></div><p class="sm">The film shown here uses sample numbers.</p></div><div class="film" id="f-home"></div></section>
-<section class="band"><h2>Three steps, about five minutes</h2><ol class="steps">
+<section class="hero deep"><canvas class="waves" aria-hidden="true"></canvas><div class="copy"><h1>Your LinkedIn year, as a film worth posting</h1><p>Add your numbers and a photo. About 1,350 dots turn them into an 18-second portrait film and a poster, ready for your feed.</p>
+<div class="row"><a class="btn inv" href="#make">Make yours</a><a class="btn ghost" href="#people">See examples</a></div><p class="sm">The film shown here uses sample numbers.</p></div><div class="film" id="f-home"></div></section>
+<section class="band"><h2>Pick a style to start from</h2><p>Examples with sample numbers. Hover to play one, click to use it.</p><div class="styles"></div></section>
+<section class="band tint"><h2>About five minutes, start to finish</h2><ol class="steps">
 <li><b>Bring your numbers</b>Load the analytics file you export from LinkedIn, or type twelve monthly totals.</li>
 <li><b>Save the film</b>Download the video or the poster and post it. No account needed.</li>
-<li><b>Share your page</b>Sign in, choose a page name and publish. Take it down whenever you like.</li></ol></section>
+<li id="step3"><b>Share your page</b>Sign in, choose a page name and publish. Take it down whenever you like.</li></ol></section>
 </main>
 
-<main id="v-people" class="band" hidden><h1>People's years</h1><p id="ppl-msg" role="status"></p><div id="grid"></div><button id="more" hidden>Show more</button></main>
+<main id="v-people" hidden><section class="top deep"><canvas class="waves" aria-hidden="true"></canvas><div class="copy"><h1 id="ppl-h">Five ways to tell your year</h1><p id="ppl-msg" role="status"></p><div class="row up"><a class="btn inv" href="#make">Make yours</a></div></div></section>
+<section class="band" id="ppl-real" hidden><div class="cards" id="grid"></div><button id="more" hidden>Show more</button></section>
+<section class="band"><h2>Styles to start from</h2><p>Examples with sample numbers. Hover to play one, click to use it.</p><div class="styles"></div></section></main>
 
-<main id="v-profile" hidden><section class="hero"><div class="copy"><h1 id="pf-name"></h1><p id="pf-role"></p><p class="ok" id="pf-ok" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M5.5 10.4l3 3 6-6.6" fill="none" stroke="var(--bg)" stroke-width="2"/></svg><span></span></p><dl id="pf-stats"></dl><div class="row"><a class="btn inv" id="pf-li" target="_blank" rel="noopener nofollow">View on LinkedIn</a><button class="btn ghost" id="pf-copy">Copy page link</button><a class="btn ghost" href="#make">Make yours</a></div><p class="sm" id="pf-note">Numbers are entered by the page's owner.</p></div><div class="film" id="f-profile"></div></section></main>
+<main id="v-profile" hidden><section class="hero deep"><canvas class="waves" aria-hidden="true"></canvas><div class="copy"><h1 id="pf-name"></h1><p id="pf-role"></p><p class="ok" id="pf-ok" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor"/><path d="M5.5 10.4l3 3 6-6.6" fill="none" stroke="var(--bg)" stroke-width="2"/></svg><span></span></p><dl id="pf-stats"></dl><div class="row"><a class="btn inv" id="pf-li" target="_blank" rel="noopener nofollow">View on LinkedIn</a><button class="btn ghost" id="pf-copy">Copy page link</button><a class="btn ghost" href="#make">Make yours</a></div><p class="sm" id="pf-note">Numbers are entered by the page's owner.</p></div><div class="film" id="f-profile"></div></section></main>
 
 <main id="v-make" hidden><section class="stage"><div class="film" id="f-make"></div></section>
 <section id="ed">
@@ -41,7 +44,7 @@
 <div><h2>What you posted about</h2><div id="tops"></div></div>
 <div><h2>Style</h2><div class="row" id="sws"></div></div>
 <div class="panel"><h2>Save it</h2><div class="row"><button class="main" id="vid">Save video</button><button id="png">Save poster image</button><button id="copy">Copy caption</button></div><p id="msg" role="status">Portrait 4:5, 18 seconds, no sound.</p><p id="cap"></p></div>
-<div class="panel"><h2>Share your page</h2>
+<div class="panel" id="share" hidden><h2>Share your page</h2>
 <div id="pub-out"><p>Sign in to publish this film on a page of your own that anyone can open.</p><div class="row up"><button class="main" id="pub-in">Sign in to publish</button></div></div>
 <div id="pub-on" hidden><div class="g"><label>Page name<input id="handle" maxlength="30" autocapitalize="none" spellcheck="false" placeholder="your-name"></label><label>LinkedIn address (optional)<input id="link" maxlength="160" inputmode="url" placeholder="https://www.linkedin.com/in/you"></label></div>
 <p>Publishing makes your name, photo and every number above visible to anyone. Your page also shows the name on the account you signed in with. Your email stays private.</p>
@@ -58,6 +61,6 @@
 
 <footer><span>Year in Dots is independent and not affiliated with LinkedIn.</span><a href="#privacy">Privacy</a></footer>
 
-<dialog id="dlg" aria-labelledby="dlg-h"><h2 id="dlg-h">Sign in</h2><p id="dlg-p"></p><div id="provs"></div><button id="dlg-x">Close</button></dialog>
-<script type="module" src="js/app.js"></script>
+<dialog id="dlg" aria-labelledby="dlg-h"><canvas id="dlg-art" width="840" height="300" aria-hidden="true"></canvas><div class="in"><h2 id="dlg-h">Sign in</h2><p id="dlg-p"></p><div id="provs"></div><button id="dlg-x">Close</button></div></dialog>
+<script type="module" src="js/app.js?v=3"></script>
 </body></html>
