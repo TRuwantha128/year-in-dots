@@ -21,7 +21,7 @@ export const okLink=v=>/^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/(in|company)\/[
 // Everything read from storage or the database passes through here, so odd values cannot break a film.
 export function clean(o){o=o&&typeof o=='object'?o:{};const S1=SAMPLE,tx=(v,n)=>String(v??'').slice(0,n),fr=(v,a,b,d)=>{v=+v;return isFinite(v)?cl(v,a,b):d},nb=v=>v===''||v==null?'':num(v);
  return{name:tx(o.name??S1.name,40),role:tx(o.role,60),link:tx(o.link,160),year:/^\d{4}$/.test(o.year)?String(o.year):'2026',m:MN.map((_,i)=>nb(o.m?.[i])),newf:nb(o.newf),fol:nb(o.fol),eng:nb(o.eng),com:nb(o.com),
- tops:[0,1,2].map(i=>[tx(o.tops?.[i]?.[0],50),nb(o.tops?.[i]?.[1])]),theme:Object.hasOwn(THEMES,o.theme)?o.theme:'Navy',zoom:fr(o.zoom,1,3,1),px:fr(o.px,0,1,.5),py:fr(o.py,0,1,.3)}}
+ tops:[0,1,2].map(i=>[tx(o.tops?.[i]?.[0],50),nb(o.tops?.[i]?.[1])]),theme:Object.hasOwn(THEMES,o.theme)?o.theme:'Navy',aud:(Array.isArray(o.aud)?o.aud:[]).slice(0,5).map(a=>[tx(a?.[0],30),tx(a?.[1],60),fr(a?.[2],0,100,0)]),zoom:fr(o.zoom,1,3,1),px:fr(o.px,0,1,.5),py:fr(o.py,0,1,.3)}}
 
 export function createFilm(data,photo){
 let s=clean(data),img=photo||null,F=[],C={};

@@ -1,6 +1,6 @@
 // Accounts and shared profiles, kept in Supabase. Without the two values in config.js the maker still works.
-import {SUPABASE_URL,SUPABASE_KEY} from './config.js';
-import {script} from './save.js';
+import {SUPABASE_URL,SUPABASE_KEY} from './config.js?v=4';
+import {script} from './save.js?v=4';
 export const ready=!!(SUPABASE_URL&&SUPABASE_KEY);
 let db;export let user=null;
 export async function connect(onUser){if(!ready)return;
@@ -8,6 +8,8 @@ export async function connect(onUser){if(!ready)return;
   db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{flowType:'pkce'}});
   db.auth.onAuthStateChange((_e,s)=>{const was=user?.id;user=s?.user||null;if(user?.id!==was)setTimeout(()=>onUser(user))});
   const{data}=await db.auth.getSession();user=data.session?.user||null;setTimeout(()=>onUser(user))}
+// Which sign-ins the owner has switched on in Supabase.
+export async function providers(){const r=await fetch(SUPABASE_URL+'/auth/v1/settings',{headers:{apikey:SUPABASE_KEY}});return(await r.json()).external||{}}
 const must=({data,error})=>{if(error)throw error;return data};
 export const signIn=async p=>must(await db.auth.signInWithOAuth({provider:p,options:{redirectTo:location.origin+location.pathname}}));
 // The account's own details, taken from the sign-in itself. LinkedIn sends name, picture and email only.

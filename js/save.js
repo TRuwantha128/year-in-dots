@@ -1,5 +1,5 @@
 // Video and image export, plus reading LinkedIn's analytics export. All of it runs in the browser.
-import {D,SIZE,num} from './film.js';
+import {D,SIZE,num} from './film.js?v=4';
 const [W,H]=SIZE;
 export const script=u=>new Promise((r,j)=>{const e=document.createElement('script');e.src=u;e.onload=r;e.onerror=()=>j(Error('Part of the page did not load. Check your connection and try again.'));document.head.append(e)});
 let dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
@@ -27,9 +27,11 @@ export async function video(film,say){let b=null;try{b=await encode(film,say)}ca
 // LinkedIn export: a workbook with daily impressions and daily new followers.
 export async function readExport(file,year){
   if(!window.XLSX)await script('vendor/xlsx.full.min.js');
-  const wb=XLSX.read(await file.arrayBuffer(),{cellDates:true}),out={m:Array(12).fill(0),days:0,eng:0,newf:0,fdays:0,fol:0};
+  const wb=XLSX.read(await file.arrayBuffer(),{cellDates:true}),out={m:Array(12).fill(0),days:0,eng:0,newf:0,fdays:0,fol:0,aud:[]};
   for(const n of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:''});
     for(const r of rows){const i=r.findIndex(c=>/total followers/i.test(c));if(i>=0)out.fol=num(r[i+1])||out.fol}
+    // audience sheet: category, value, share
+    if(/demograph/i.test(n)){const seen={};for(const r of rows){const[c,v,p]=r.map(q=>String(q).trim()),raw=parseFloat(p),pc=/%/.test(p)?raw:raw<=1?raw*100:raw;if(c&&v&&isFinite(pc)&&!seen[c]){seen[c]=1;out.aud.push([c,v,pc])}}}
     const h=rows.findIndex(r=>r.some(c=>/^date$/i.test(String(c).trim())));if(h<0)continue;
     const T=rows[h].map(c=>String(c).trim().toLowerCase()),col=q=>T.findIndex(c=>c.startsWith(q)),di=T.indexOf('date'),ii=col('impressions'),ei=col('engagements'),fi=col('new followers');
     const body=rows.slice(h+1),parts=body.map(r=>String(r[di]??'').split(/[\/.\-]/).map(Number)),dmy=parts.some(p=>p[0]>12&&p[0]<32);
